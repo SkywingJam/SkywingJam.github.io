@@ -21,8 +21,10 @@ for (const width of [1440, 1280, 1024, 834, 700, 390]) {
   const ctx = await browser.newContext({viewport:{width, height:900}, deviceScaleFactor:width === 390 ? 2 : 1});
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('requestfailed', r => errors.push('request failed: ' + r.url()));
-  page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
+  // only the site's own requests count: on skywingjam.com, Cloudflare adds its own analytics beacon
+  const own = u => u.startsWith(new URL(base).origin);
+  page.on('requestfailed', r => { if (own(r.url())) errors.push('request failed: ' + r.url()); });
+  page.on('response', r => { if (r.status() >= 400 && own(r.url())) errors.push(r.status() + ' ' + r.url()); });
   for (const p of PAGES) {
     await page.goto(base + p, {waitUntil:'networkidle'});
     await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(r => setTimeout(r, 30)); } scrollTo(0, 0); });
