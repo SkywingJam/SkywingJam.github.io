@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grading a player without listening to it — Lab Vol. 02</title>
+<meta name="description" content="In October I was still patching someone else&#x27;s audio player. In November I replaced it with my own. I didn&#x27;t want to test it by ear, so the first thing it needed was a way to grade itself.">
+<meta name="theme-color" content="#f3ecdc">
+<link rel="canonical" href="https://skywingjam.com/lab/vol-02/01-reverie.html">
+<meta property="og:title" content="Grading a player without listening to it — Lab Vol. 02">
+<meta property="og:description" content="In October I was still patching someone else&#x27;s audio player. In November I replaced it with my own. I didn&#x27;t want to test it by ear, so the first thing it needed was a way to grade itself.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://skywingjam.com/lab/vol-02/01-reverie.html">
+<meta property="og:image" content="https://skywingjam.com/lab/vol-02/assets/poster.webp">
+<link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="proof.css?v=1ce07c0c4a35">
+<link rel="stylesheet" href="eggs.css?v=85082221a46b">
+</head>
+<body>
+<header class="runhead"><div class="in lbl">
+  <span><a href="/lab/"><b>Lab</b></a> · <a href="./">Vol. 02</a></span>
+  <a href="/">Portfolio</a>
+  <a href="./#contents">Contents</a>
+</div></header>
+<main>
+<article class="sheet"><div class="wrap marks">
+  <header class="art-head">
+    <div class="kick"><span class="lbl"><b>01 / Builds</b></span><span class="badge">Work in progress</span></div>
+    <h1 class="h1">Grading a player without listening to it</h1>
+    <p class="stand">In October I was still patching someone else's audio player. In November I replaced it with my own. I didn't want to test it by ear, so the first thing it needed was a way to grade itself.</p>
+    <div class="meta lbl">NOV 2026 · Go · SQLite · WebCodecs · Media Source Extensions · iOS Safari</div>
+    <img class="head-art" src="assets/head-01.webp" alt="" width="420" height="336" decoding="async">
+  </header>
+  <div class="art-grid">
+    <div class="prose">
+<h2>Why rebuild it</h2>
+<p>Vol. 01 ended with a trade-off I was keeping on purpose. The audio library I host at home ran on a closed-source server pinned at 0.26.3, and everything I'd added to it (a waveform heatmap, live subtitles, a parametric EQ) was JavaScript injected through an nginx proxy. Upgrading meant a full reindex and retesting every injected script, so the old version stayed.</p>
+<p>Two things changed in November. First, I had unused AI capacity on my subscriptions that would otherwise lapse, and a larger project was a better place to put it. Second, I wanted to browse the library differently: a cover flow, with tags to filter and search by. That called for a new interface, where every change on the old host would have meant working around its markup. It was time to replace it. Both were in place by the day the new interface went live.</p>
+<p>So I stopped patching and started over: a Go and SQLite server, a player engine with no framework, and a test rig built ahead of most of the engine. It replaced the old service on the Mac mini on 23 November. The old one is stopped, and kept in case I need to roll back.</p>
+<h2>A route around Web Audio</h2>
+<p>The old EQ had already shown me where the trouble was. It ran on Web Audio, attached to the host's media element, and on an iPhone that combination kept misbehaving in ways I couldn't fix from a proxy. Once a page routes a media element through Web Audio, WebKit can play audio from the old position after a seek: about 1.3 seconds of it on Safari 27 (WebKit bug 294248). When the page comes back from the background, the AudioContext clock can freeze. Rebuilding the element on every seek hid most of it, though some faults remained.</p>
+<p>So the new engine keeps Web Audio out of the playback path completely. The server decodes each file and sends uncompressed audio (PCM) for whatever frame range the player asks for. The EQ runs in JavaScript as a chain of biquad filters. WebCodecs encodes the result to AAC, the engine wraps it as fragmented MP4, and Managed Media Source feeds it to a single native <code>&lt;audio&gt;</code> element. To iOS it's just a standard audio element, so the lock screen, media controls and background playback behave as Safari expects.</p>
+<p>PCM is heavy, about 190 KB/s, but I listen at home over the LAN, so I left compression for later. One rule for the EQ came from listening to options side by side: a change takes effect immediately, a short gap is acceptable, and a click isn't.</p>
+<p>This path has its own WebKit behaviours; the engine's README now lists sixteen. Two give a sense of what they're like. Calling <code>remove()</code> on a stream that has already ended reopens it, which the spec allows and WebKit does, so the last track of a playlist never fired <code>ended</code>. Second, a seek past the stream's current duration is silently clamped with no event. On later tracks, the element sat stuck at the end of the old buffer while the encoder checked the old clock, decided it was already far enough ahead, and stopped producing audio. Each fix is a few lines. Finding them took a test that ran for hours with the phone locked.</p>
+<blockquote class="pull">I didn't want a manual test list, so the player had to be graded by something that only trusts what comes out of the speaker.</blockquote>
+<h2>A test tone that knows where it is</h2>
+<p>Writing a manual test list and working through it by ear would have meant me, a phone and a lot of evenings. Instead, a separate agent built a judge that doesn't trust anything the page reports about itself.</p>
+<p>The page plays a synthetic test tone, and the judge records the real output: through a virtual loopback device on the Mac, or over AirPlay to a Mac when the iPhone is playing. The tone is divided into 40 ms blocks. Each block carries its own sequence number in 24 pairs of frequency-shift (FSK) tones with a CRC checksum, giving the whole-number part of the position. A set of 81 evenly spaced sync tones pins down the phase inside each block to finer than one sample. Four pilot tones at fixed frequencies show which EQ profile is active. The band above 6.3 kHz is kept empty, so any spike of energy there marks a click.</p>
+<p>From a recording, the judge works out what was heard and when, lines that up with when each command was sent, and scores the gap. It can tell how long a seek took to become audible, whether stale audio from the old position leaked through, whether a pause actually stopped playback, and whether an EQ switch dropped or repeated anything. Setting the thresholds was my call: measured on the iPhone, after a pause or an EQ switch, up to 60 ms repeated is acceptable and up to 30 ms skipped is the limit. I'd rather hear a word twice than lose one.</p>
+<h2>What the phone found, and what it didn't</h2>
+<p>The lock-screen runs found things the Mac never showed. One was about 100 seconds of silence after pause, seek while paused, play: the element reported it was playing and the clock moved, yet the recording was all zeros. The engine had seeked the element to the position it was already at, and WebKit appears not to refill the renderer for a seek that goes nowhere. The fix nudges a zero-distance seek forward by 1 ms, which lands inside an 8 ms fade-in and can't be heard.</p>
+<p>The rig didn't catch everything, and the misses taught me more. After two days I opened a trial page, resumed a track from a saved position and dragged the progress bar. Every drag snapped back. I sent back the diagnostic code the page shows, and the fix was live about 23 minutes later. The tests had missed it for two reasons: every automated scenario started from zero, and the fake media element used in unit tests applied <code>remove()</code> immediately, whereas WebKit waits until the buffer finishes updating. The test double was more obedient than the browser. It has since been rebuilt three times to behave more like WebKit, and each round exposed one more real defect.</p>
+<p>Real library data found the rest. Subtitles showed for only 3 of the 41 works that had them, because the synthetic library used a single naming pattern. All 41 work now.</p>
+<h2>Nobody grades their own work</h2>
+<p>In those first three days, models were picked for what each job needed. Claude Opus 5.5 built the engine. A second Opus thread, on its own branch, built the test rig, which required driving real devices and analysing signals at the same time. That way the code under test and the code doing the testing never shared an author. The backend went to GPT-6.1 Sol, which I trust most with logic-heavy code. Claude Fable 5.2 coordinated: relaying between threads, batching decisions that needed me, and deploying to the Mac mini. Every review ran in a fresh, read-only GPT-6.1 Sol session that returned only a list of findings, so the engine and the rig were always checked by a different model family from the one that wrote them.</p>
+<p>That separation paid off. After the rig's author was satisfied, the first and third reviews each found five ways the rig could pass a broken run or miss a fault, such as counting a missing measurement as a pass. In another round, the engine had a clean unit-test suite and still came back with four high-severity findings, including a deadlock when a very short track sat in the middle of a playlist.</p>
+<p>My part was direction and the calls only a listener can make: which route, which thresholds, what to fix first, and standing there with the phone when a test needed a person. Over those first three days I sent 185 messages, 132 of them from my phone.</p>
+<aside class="limits"><span class="lbl">Limits</span><p>Still in progress. These figures cover the first three days (15–17 November), not the weeks since. I found two of the defects that mattered most (the drag that snapped back and the missing subtitles) during normal use after the tests missed them. The EQ timing has only been calibrated on a virtual output device; built-in speakers, headphones and Bluetooth aren't measured yet. AI agents wrote the code under my direction. The repository is private, and nothing about the library's contents is on this page.<span class="endmark" aria-hidden="true"></span></p></aside>
+    </div>
+    <div class="rail">
+      <figure class="fig">
+  <div class="plate-img"><img class="mul" src="assets/tone-pink.webp" alt="" width="520" height="600" loading="lazy" decoding="async"><img class="mul" src="assets/tone-blue.webp" alt="" width="520" height="600" loading="lazy" decoding="async"></div>
+  <figcaption>An impression of the test tone in two plates: blocks, sync tones, pilots and the empty band above them. Drawn from the spec, not from a recording.</figcaption>
+</figure>
+      <section class="facts"><h2 class="lbl"><b>By the numbers</b></h2><div class="fact"><div class="v">578</div><div class="k lbl">RECORDED TEST RUNS</div><p>15–17 Nov: Mac regression, long runs, self-checks and iPhone. The pass rate isn't a quality curve, because the gates changed along the way.</p></div><div class="fact"><div class="v">64</div><div class="k lbl">RUNS ON AN IPHONE</div><p>Included in the 578 recorded runs from 15–17 Nov.</p></div><div class="fact"><div class="v">23 / 107</div><div class="k lbl">REVIEW ROUNDS / FINDINGS</div><p>17 high severity. Backend reviews came from the same model family that wrote the backend.</p></div><div class="fact"><div class="v">41 / 41</div><div class="k lbl">WORKS WITH SUBTITLES SHOWING</div><p>Up from 3 when first tested against the real library.</p></div></section>
+      <div class="egg-slot"><button class="egg egg-card" data-egg="tone" aria-label="Play the test tone through the judge"><span class="lbl"><b>Test tone</b><span>40 ms blocks</span></span><div class="tone"><i style="--h:38%;--k:0"></i><i style="--h:62%;--k:1"></i><i style="--h:30%;--k:2"></i><i style="--h:80%;--k:3"></i><i style="--h:46%;--k:4"></i><i style="--h:70%;--k:5"></i><i style="--h:26%;--k:6"></i><i style="--h:90%;--k:7"></i><i style="--h:54%;--k:8"></i><i style="--h:36%;--k:9"></i><i style="--h:74%;--k:10"></i><i style="--h:50%;--k:11"></i></div><div class="egg-out" role="status"></div></button></div>
+    </div>
+  </div>
+  <nav class="turn" aria-label="Articles"><a href="./#contents"><span class="lbl">Back to</span><span class="t">Contents</span></a><a href="02-job-board.html"><span class="lbl">Next</span><span class="t">The job board, read by agents</span></a></nav>
+  
+</div></article>
+</main>
+
+<script src="eggs.js?v=c46e19ef7f97" defer></script>
+</body>
+</html>

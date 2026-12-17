@@ -1,0 +1,277 @@
+/* Lab Vol. 02 · "Proof"
+   One typeface (TikTok Sans), upright only. Hierarchy comes from weight, size, case and tracking.
+   Two spot colours, printed as plates: Fluorescent Pink and Medium Blue; where they overprint, purple.
+   Only the cover moves. Everything else is static paper and ink. */
+
+/* Fonts: ../../fonts/fonts.css, linked from each page. */
+
+:root{
+  --paper:#f3ecdc; --paper-2:#ece4d1; --ink:#1d1f24; --ink-2:#4a4943; --muted:#68645b; --rule:rgba(29,31,36,.22);
+  --pink:#ff4fa3; --blue:#2f6fd6; --orange:#ff8a1f; --over:#3b2a85;
+  --font:'TikTok Sans',Arial,sans-serif;
+  --measure:64ch; --page:1240px; --gutter:clamp(20px,4vw,56px);
+  --tint-pink:url(assets/tint-pink.svg) 0 0/7px 7px; --tint-blue:url(assets/tint-blue.svg) 0 0/7px 7px;
+  /* the pink plate always sits up and left of the blue one */
+  --reg-x:-2px; --reg-y:-1px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper) url(assets/grain.webp) 0 0/320px 320px;color:var(--ink);font:400 18px/1.62 var(--font);font-feature-settings:"tnum" 0;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.18em}
+a:hover{text-decoration-color:var(--pink)}
+::selection{background:color-mix(in srgb,var(--pink) 35%,transparent)}
+img{display:block;max-width:100%}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- type scale (one family, upright) ---------- */
+.lbl{font:600 11px/1.4 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.lbl b{color:var(--ink);font-weight:700}
+.display{font-weight:820;letter-spacing:-.045em;line-height:.88}
+.h1{font:800 clamp(44px,6.4vw,92px)/.94 var(--font);letter-spacing:-.04em;margin:0}
+.h2{font:750 clamp(26px,2.6vw,34px)/1.1 var(--font);letter-spacing:-.02em;margin:0}
+.stand{font:450 clamp(21px,1.9vw,25px)/1.42 var(--font);letter-spacing:-.01em;color:var(--ink-2);margin:0}
+
+/* ---------- page frame: running head, folio, proof marks ---------- */
+.runhead{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--rule)}
+.runhead .in{max-width:var(--page);margin:0 auto;padding:12px var(--gutter);display:flex;gap:24px;align-items:baseline}
+.runhead .in>:first-child{margin-right:auto}
+.runhead a{text-decoration:none}
+.runhead a[aria-current]{color:var(--ink)}
+.wrap{max-width:var(--page);margin:0 auto;padding:0 var(--gutter)}
+.sheet{position:relative;padding:72px 0 64px}
+.sheet+.sheet{border-top:1px solid var(--rule)}
+/* crop marks at the corners of a sheet */
+.marks{position:relative}
+.marks::before,.marks::after{content:"";position:absolute;width:18px;height:18px;pointer-events:none;border:0 solid var(--ink);opacity:.7}
+.marks::before{left:-26px;top:-26px;border-right-width:1px;border-bottom-width:1px}
+.marks::after{right:-26px;top:-26px;border-left-width:1px;border-bottom-width:1px}
+/* registration target */
+.reg{width:26px;height:26px;display:inline-block;vertical-align:middle}
+/* colour control strip */
+.bar{display:grid;grid-template-columns:repeat(10,1fr);height:10px;border:1px solid var(--ink)}
+.bar i:nth-child(1){background:var(--pink)}.bar i:nth-child(2){background:color-mix(in srgb,var(--pink) 60%,transparent)}.bar i:nth-child(3){background:color-mix(in srgb,var(--pink) 28%,transparent)}
+.bar i:nth-child(4){background:var(--blue)}.bar i:nth-child(5){background:color-mix(in srgb,var(--blue) 60%,transparent)}.bar i:nth-child(6){background:color-mix(in srgb,var(--blue) 28%,transparent)}
+.bar i:nth-child(7){background:var(--over)}.bar i:nth-child(8){background:color-mix(in srgb,var(--over) 50%,transparent)}.bar i:nth-child(9){background:var(--orange)}
+/* slug line: what the sheet is printed on */
+.slug{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-top:12px;margin-top:40px;border-top:1px solid var(--rule)}
+.folio{font:700 13px/1 var(--font);font-variant-numeric:tabular-nums}
+
+/* two-plate type: the same words printed twice */
+.plates{position:relative;display:inline-block}
+.plates>.p{display:block}
+.plates>.p+.p{position:absolute;inset:0}
+.pink{color:var(--pink)}.blue{color:var(--blue)}
+.mul{mix-blend-mode:multiply}
+
+/* ---------- cover ---------- */
+.mast{display:flex;justify-content:space-between;align-items:end;gap:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.mast .name{font:800 clamp(22px,2.4vw,30px)/1 var(--font);letter-spacing:-.02em}
+.hero{position:relative;margin-top:22px}
+.hero .art{position:relative;aspect-ratio:1200/420}
+.hero .art img{position:absolute;inset:0;width:100%;height:100%}
+.hero .moving{will-change:transform}
+.hero .title{position:relative;margin-top:clamp(-130px,-9vw,-56px)}
+.hero .title .p{margin:0;font:830 clamp(52px,9.6vw,136px)/.86 var(--font);letter-spacing:-.055em;white-space:nowrap}
+.hero .reg{position:absolute;right:0;top:0}
+.hero .reg svg{position:absolute;inset:0}
+.cover-meta{display:grid;grid-template-columns:1.2fr minmax(0,1fr);gap:var(--gutter);margin-top:26px;align-items:start}
+.cover-meta .stand{max-width:30ch}
+.cover-meta.single{grid-template-columns:1fr auto;align-items:end}
+.check{display:flex;gap:14px;align-items:center}
+.badge{font:700 11px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;padding:7px 10px;border:1.5px solid currentColor;color:var(--muted)}
+.badge.ok{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.cover-side{display:grid;gap:18px;justify-items:end}
+.coverlines{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink);width:100%}
+.coverlines li{border-bottom:1px solid var(--rule)}
+.coverlines a{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:10px 0;text-decoration:none}
+.coverlines .n{font:800 13px/1 var(--font);font-variant-numeric:tabular-nums}
+.coverlines .v{font:820 26px/1 var(--font);letter-spacing:-.035em;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.coverlines .v .arrow{width:.6em;height:.6em}
+.coverlines a:hover .v{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}
+.coverlines .lbl{text-align:right}
+
+/* ---------- letter + contents ---------- */
+.letter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--gutter)}
+.letter .body p{margin:0 0 1em;max-width:var(--measure)}
+.letter .sign{font:700 15px/1.4 var(--font);margin-top:1.4em}
+.contents{list-style:none;margin:28px 0 0;padding:0;border-top:2px solid var(--ink)}
+.contents li{border-bottom:1px solid var(--rule)}
+.contents a{display:grid;grid-template-columns:20px 72px minmax(0,1fr) auto;gap:22px;align-items:baseline;padding:22px 0;text-decoration:none}
+.contents a:hover .t{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px}
+.contents .chip{width:16px;height:16px;align-self:start;margin-top:14px;border:1px solid var(--ink)}
+.contents .n{font:820 44px/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.contents .t{font:750 clamp(22px,2.2vw,30px)/1.12 var(--font);letter-spacing:-.02em;display:block}
+.contents .d{display:block;margin-top:6px;font-size:15px;line-height:1.45;color:var(--muted);max-width:56ch}
+.contents .v{text-align:right;font:800 24px/1 var(--font);letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.contents .v small{display:block;margin-top:6px}
+.contents .pg{text-align:right}
+
+/* ---------- article ---------- */
+.art-head{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding-bottom:36px;border-bottom:2px solid var(--ink)}
+.art-head .kick{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.art-head .h1{max-width:16ch}
+.art-head .h1 .p{display:block}
+.art-head .stand{max-width:44ch}
+.art-head .meta .nw{white-space:nowrap}
+.art-grid{--gap:clamp(32px,6vw,96px);display:grid;grid-template-columns:minmax(0,var(--measure)) minmax(260px,1fr);gap:var(--gap);margin-top:44px;container-type:inline-size}
+.prose{font-size:18.5px;line-height:1.66}
+.prose p{margin:0 0 1.05em}
+.prose h2{position:relative;font:800 clamp(26px,2.2vw,31px)/1.12 var(--font);letter-spacing:-.03em;margin:2.3em 0 .55em;padding-top:16px;border-top:2px solid var(--ink)}
+.prose h2::before{content:"";position:absolute;left:0;top:-8px;width:14px;height:14px;background:var(--blue);box-shadow:var(--reg-x) var(--reg-y) 0 color-mix(in srgb,var(--pink) 90%,transparent)}
+.prose>h2:first-child{margin-top:0;padding-top:0;border-top:0}
+.prose>h2:first-child::before{display:none}
+.prose h3{font:700 19px/1.3 var(--font);margin:1.8em 0 .4em}
+.prose>p:first-of-type::first-letter{float:left;font:830 4.3em/.8 var(--font);letter-spacing:-.04em;margin:.08em .1em 0 -.02em;color:var(--blue);text-shadow:var(--reg-x) var(--reg-y) 0 color-mix(in srgb,var(--pink) 90%,transparent)}
+code,kbd,samp,pre{font:inherit;font-size:.9em;font-weight:600;background:color-mix(in srgb,var(--pink) 20%,transparent);padding:.05em .25em;border-radius:0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.prose strong{font-weight:700}
+.prose ul,.prose ol{padding-left:1.2em;margin:0 0 1em}
+.prose table{width:100%;border-collapse:collapse;margin:1.4em 0 1.6em;font-size:15.5px;line-height:1.4}
+.prose th{font:700 11px/1.3 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px 8px 0;border-bottom:2px solid var(--ink)}
+.prose td{padding:10px 10px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.prose td:last-child,.prose th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pull{position:relative;isolation:isolate;margin:2.2em 0;padding:20px 0 22px;border-top:2px solid var(--ink);font:780 clamp(24px,2.4vw,31px)/1.2 var(--font);letter-spacing:-.022em;color:var(--blue)}
+/* a block of the pink plate under the words, printed slightly off register */
+.pull::before{content:"";position:absolute;z-index:-1;left:calc(var(--reg-x) * 4);right:calc(var(--reg-x) * -4);top:calc(20px + var(--reg-y) * 4);bottom:calc(22px + var(--reg-y) * -4);background:var(--tint-pink)}
+@media (min-width:1101px){
+  /* pull quotes hang in the margin column, level with where they sit in the text */
+  .prose .pull{float:right;clear:right;width:calc(100cqw - 100% - var(--gap));margin:.3em calc(-1 * (100cqw - 100%)) 1.4em 0;font-size:26px}
+}
+.endmark{display:inline-block;width:.62em;height:.62em;margin-left:.35em;background:var(--blue);box-shadow:var(--reg-x) var(--reg-y) 0 var(--pink);vertical-align:baseline}
+.arrow{display:inline-block;width:.78em;height:.78em;vertical-align:-.04em;margin:0 .18em}
+.arrow path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* margin column: figure, numbers */
+.rail{display:flex;flex-direction:column;gap:36px}
+.egg-slot{margin-top:auto;padding-top:24px}
+.fig{margin:0}
+.fig .plate-img{position:relative;aspect-ratio:520/600}
+.fig .plate-img img{position:absolute;inset:0;width:100%;height:100%}
+.fig figcaption{margin-top:10px;font-size:14px;line-height:1.45;color:var(--ink-2)}
+.fig figcaption .lbl{margin-right:8px}
+.facts{border-top:2px solid var(--ink)}
+.facts h2{margin:14px 0 6px}
+.fact{padding:16px 0;border-bottom:1px solid var(--rule)}
+.fact .v{font:820 clamp(30px,2.8vw,42px)/1 var(--font);letter-spacing:-.04em;color:var(--blue);font-variant-numeric:tabular-nums}
+.fact .k{margin-top:8px}
+.fact p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--ink-2)}
+.limits{margin-top:2.4em;padding:16px 20px 18px;border-top:2px solid var(--ink);background:var(--tint-pink)}
+.limits .lbl{color:var(--ink);display:block;margin-bottom:6px}
+.limits p{margin:0;font-size:16px;line-height:1.55}
+
+/* next / previous */
+.turn{display:grid;grid-template-columns:1fr 1fr;gap:var(--gutter);margin-top:56px;padding-top:18px;border-top:2px solid var(--ink)}
+.turn a{text-decoration:none;display:block}
+.turn .t{font:750 22px/1.2 var(--font);letter-spacing:-.015em;display:block;margin-top:6px}
+.turn a:last-child{text-align:right}
+
+/* ---------- article head art: two plates overprinted into one static image ----------
+   The images are trimmed to their ink, so -52px (36px padding + 2px rule + 14, less the ink's 2px trim margin) hangs every one about 12px past the rule. */
+.art-head:has(.head-art){grid-template-columns:minmax(0,1fr) clamp(220px,24vw,330px);column-gap:var(--gutter)}
+.art-head:has(.head-art)>:not(.head-art){grid-column:1}
+.head-art{grid-column:2;grid-row:1 / span 4;align-self:end;width:100%;height:auto;margin-bottom:-52px;position:relative;z-index:1;pointer-events:none}
+
+/* ---------- figures drawn from data (figures.py) ---------- */
+.chart{margin:2.2em 0 2.4em;padding-top:14px;border-top:2px solid var(--ink)}
+.chart-title{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font:760 20px/1.25 var(--font);letter-spacing:-.015em;margin-bottom:14px}
+.chart .legend{display:flex;flex-wrap:wrap;gap:6px 24px;margin-bottom:16px}
+.chart .legend i{display:inline-block;width:16px;height:10px;margin-right:8px;vertical-align:-1px;--n:1}
+.chart .rows{display:grid;gap:10px}
+.chart .name{font-size:14.5px;line-height:1.3}
+.chart figcaption{margin-top:14px;font-size:14px;line-height:1.45;color:var(--ink-2);max-width:72ch}
+.chart .arrow{width:.7em;height:.7em}
+/* 02: stacked bars, the removed waits hatched in pink and split every 35 s */
+.chart-ci .row{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr) 128px;gap:16px;align-items:center}
+.chart-ci .track{display:flex;height:16px}
+.chart-ci .work{display:block;background:var(--blue);min-width:3px}
+.chart-ci .wait{display:block;background:
+  repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--n) - 2px),var(--paper) calc(100% / var(--n) - 2px) calc(100% / var(--n))),
+  repeating-linear-gradient(-45deg,var(--pink) 0 1.6px,transparent 1.6px 4.5px),
+  color-mix(in srgb,var(--pink) 16%,transparent)}
+.chart-ci .val{font:700 14px/1.2 var(--font);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart-ci .val small{display:block;margin-top:3px;text-transform:none;letter-spacing:.06em}
+/* 04: one dot per variant against the no-removal line */
+.chart-dots .row{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:18px;align-items:center}
+.chart-dots .track{position:relative;height:30px;background:linear-gradient(var(--rule),var(--rule)) 0 50%/100% 1px no-repeat}
+.chart-dots .track::before{content:"";position:absolute;left:var(--base);top:-5px;bottom:-5px;border-left:1.5px dashed var(--ink)}
+.chart-dots .dot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:var(--blue);transform:translate(-50%,-50%);box-shadow:var(--reg-x) var(--reg-y) 0 color-mix(in srgb,var(--pink) 85%,transparent)}
+.chart-dots .base .dot{background:var(--paper);border:2px solid var(--ink);box-shadow:none}
+.chart-dots .win .dot{width:17px;height:17px;background:var(--pink);box-shadow:calc(var(--reg-x) * -1) calc(var(--reg-y) * -1) 0 var(--blue)}
+.chart-dots .win .name{font-weight:700}
+.chart-dots .v{position:absolute;top:50%;transform:translate(14px,-50%);font:700 13px/1 var(--font);font-variant-numeric:tabular-nums}
+.chart-dots .axis .track{height:16px;background:none}
+.chart-dots .axis .track::before{display:none}
+.chart-dots .ticks span{position:absolute;top:0;transform:translateX(-50%);font:600 11px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
+@media (min-width:1101px){
+  /* a wide figure runs across the text and the margin column */
+  .prose .chart.wide{clear:right;width:100cqw;margin-right:calc(-1 * (100cqw - 100%))}
+}
+
+/* ---------- shorts + corrections ---------- */
+.shorts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gutter)}
+.short{border-top:2px solid var(--ink);padding-top:16px;display:flex;flex-direction:column}
+.short h2{font:750 26px/1.15 var(--font);letter-spacing:-.02em;margin:10px 0 14px}
+.short .links{display:flex;flex-wrap:wrap;gap:2px 22px;margin:0;font:650 15px/1.4 var(--font)}
+.short .links a{display:inline-block;padding:8px 0}
+.short .egg-slot{margin-top:32px}
+.short p{margin:0 0 1em;font-size:17px;line-height:1.6}
+.note-limit{font-size:15px;color:var(--ink-2);padding:12px 14px;border-top:2px solid var(--ink);background:var(--tint-pink)}
+.errata{margin-top:44px;padding:22px 24px 24px;border-top:2px solid var(--ink);background:var(--tint-blue)}
+.errata h2{display:flex;gap:12px;align-items:center}
+.errata p{margin:14px 0 0;font-size:16.5px;max-width:72ch}
+.errata p b{font-weight:700}
+
+/* ---------- colophon ---------- */
+.colophon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.colophon .lbl{display:block;margin-bottom:6px}
+
+/* where the page is no wider than the sheet, the crop marks move inside the margin */
+@media (max-width:1300px){.marks::before{left:6px}.marks::after{right:6px}}
+@media (max-width:1100px){
+  /* numbers first, then the text at a reading width, then the figure and the thing to find */
+  .art-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;row-gap:44px;align-items:start}
+  .rail{display:contents}
+  .facts{order:-1;grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));column-gap:28px;border-top:0}
+  .facts h2{margin-top:0}
+  .facts h2{grid-column:1/-1}
+  .prose{grid-column:1/-1;max-width:var(--measure)}
+  .egg-slot{padding-top:0}
+  .art-grid:not(:has(.fig)) .egg-slot{grid-column:1/-1;width:min(100%,440px)}
+}
+@media (max-width:900px){
+  body{font-size:17px}
+  .marks::before,.marks::after{display:none}
+  .cover-meta,.letter,.shorts,.turn,.colophon{grid-template-columns:1fr}
+  .hero .title .p{white-space:normal}
+  /* tablets: the head art stays beside the title, smaller, never cropped */
+  .art-head:has(.head-art){grid-template-columns:minmax(0,1fr) clamp(150px,26vw,220px)}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero .art{aspect-ratio:4/3}
+  .hero .title{margin-top:clamp(-120px,-26vw,-56px)}
+  .hero .art img{object-fit:cover}
+  .cover-side{justify-items:stretch}
+  .cover-side .egg-reg{justify-self:end}
+  .contents a{grid-template-columns:14px 48px minmax(0,1fr);gap:14px}
+  .contents .v,.contents .pg{display:none}
+  .contents .n{font-size:32px}
+  .contents .chip{margin-top:9px}
+  .runhead .in>:not(:first-child):not(:last-child){display:none}
+}
+@media (max-width:600px){
+  /* phones: the whole head art above the kicker, scaled to fit a short band */
+  .art-head:has(.head-art){grid-template-columns:minmax(0,1fr)}
+  .head-art{grid-column:1;grid-row:auto;order:-1;width:100%;aspect-ratio:5/2;object-fit:contain;object-position:left center;margin:0 0 6px}
+  .chart-ci .row{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
+  .chart-ci .track{grid-column:1/-1;grid-row:2}
+  .chart-dots .row{grid-template-columns:minmax(0,1fr);gap:2px}
+  .chart-dots .axis .name{display:none}
+  .chart-dots .track::before{top:0;bottom:0}
+  .art-grid{grid-template-columns:minmax(0,1fr)}
+  .fig,.egg-slot{grid-column:1/-1;width:min(100%,440px)}
+  .facts{display:block}
+  .fact{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);column-gap:14px;align-items:baseline;padding:12px 0}
+  .fact .v{grid-row:1/3;font-size:26px}
+  .fact p{font-size:13px;line-height:1.4}
+  .fact .k{margin-top:0}
+}
+@media (prefers-reduced-motion:reduce){.hero .moving{will-change:auto}}

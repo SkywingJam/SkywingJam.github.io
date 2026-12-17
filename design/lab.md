@@ -2,7 +2,9 @@
 
 This document captures the design thinking behind the lab (`lab/`) and the rules for extending it. It is the counterpart to [index.md](index.md): the index page is a calm gallery, the lab is a workshop with the lights on. Read both, because the two pages share one thread, the wave.
 
-> **Status.** The lab is published at `/lab/`: `_config.yml` no longer excludes it and the portfolio nav links to it. Copy is real content as of October 2026 (homelab, builds, field notes, trade-offs); facts are kept in a local reference file that is not committed. The page also grows a set of reusable components.
+> **Status.** The lab is published at `/lab/`: `_config.yml` no longer excludes it and the portfolio nav links to it. That page is Vol. 01 and stays as published in October 2026 (homelab, builds, field notes, trade-offs), apart from a link to the next issue in the hero aside; facts are kept in a local reference file that is not committed. The page also grows a set of reusable components.
+>
+> **Vol. 02** (December 2026) lives at `/lab/vol-02/` with its own look, a two-plate print proof, and is not built from this guide's components. Its pages are generated offline from drafts kept outside the repository; `lab/vol-02/` holds the generated HTML and the hand-edited stylesheets, scripts and images. The portfolio's Lab card points to Vol. 02. What Vol. 01 got wrong is corrected in Vol. 02, not by editing Vol. 01.
 
 ## 1. Core idea: a personal lab
 

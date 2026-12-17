@@ -1,0 +1,99 @@
+/* Lab Vol. 02 · small things to find on each page.
+   Two-plate flat ink (pink, blue, and their overprint), SVG + CSS only.
+   Nothing loops: every animation runs once on hover or click. */
+
+.egg{all:unset;box-sizing:border-box;cursor:pointer;display:block;position:relative;-webkit-tap-highlight-color:transparent}
+.egg:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.egg-card{width:100%;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:14px 0;display:grid;gap:14px}
+.egg-card .lbl{display:flex;justify-content:space-between;align-items:baseline}
+.egg-out{font:700 13px/1.3 var(--font);font-variant-numeric:tabular-nums;min-height:1.3em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.egg svg{display:block;overflow:visible}
+.ink-p{fill:var(--pink)}.ink-b{fill:var(--blue)}.ink-o{fill:var(--over)}
+.stroke-p{stroke:var(--pink)}.stroke-b{stroke:var(--blue)}
+.mul{mix-blend-mode:multiply}
+
+/* ---------- cover: the registration mark ---------- */
+.egg-reg{width:28px;height:28px;display:inline-block;color:var(--orange);transition:transform .5s var(--settle,cubic-bezier(.16,1,.3,1))}
+.egg-reg:hover{transform:rotate(45deg)}
+.egg-reg.hit{animation:reg-hit .5s cubic-bezier(.16,1,.3,1)}
+@keyframes reg-hit{30%{transform:rotate(90deg) scale(1.25)}100%{transform:rotate(90deg)}}
+
+/* ---------- 01: test tone ---------- */
+.tone{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:46px;align-items:end}
+.tone i{display:block;height:var(--h);background:var(--blue);box-shadow:-2px -1px 0 color-mix(in srgb,var(--pink) 85%,transparent);transition:transform .35s cubic-bezier(.16,1,.3,1),background .2s;transform-origin:50% 100%}
+.egg:hover .tone i{transform:scaleY(1.12)}
+.egg:hover .tone i:nth-child(even){transform:scaleY(.9)}
+.tone.run i{animation:block .42s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--k) * 70ms)}
+@keyframes block{0%{transform:scaleY(1)}35%{transform:scaleY(1.55);background:var(--pink);box-shadow:2px 1px 0 var(--blue)}100%{transform:scaleY(1)}}
+
+/* ---------- 02: a robot reading the notice board ---------- */
+.robot-scene{width:100%;height:auto}
+.robot-scene text{font:800 15px/1 var(--font);letter-spacing:.04em}
+.robot-scene .b2{font:700 10px var(--font);letter-spacing:.14em}
+.robot-scene .head{transform-box:view-box;transform-origin:70px 76px;transition:transform .5s cubic-bezier(.34,1.36,.64,1)}
+.robot-scene .eyes{transition:transform .35s cubic-bezier(.16,1,.3,1)}
+.robot-scene .arm-r{transform-box:fill-box;transform-origin:50% 10%;transition:transform .5s cubic-bezier(.34,1.36,.64,1)}
+.egg:hover .robot-scene .head{transform:rotate(7deg)}
+.egg:hover .robot-scene .eyes{transform:translateX(3px)}
+.egg:hover .robot-scene .bulb{fill:var(--blue)}
+.robot-scene.read .eyes{animation:scan 1.3s ease-in-out}
+.robot-scene.read .arm-r{transform:rotate(-120deg)}
+.robot-scene.read .board{animation:nudge .4s cubic-bezier(.34,1.36,.64,1)}
+@keyframes scan{0%{transform:translate(0,0)}20%{transform:translate(4px,-2px)}45%{transform:translate(-2px,-2px)}60%{transform:translate(4px,1px)}85%{transform:translate(-2px,1px)}100%{transform:translate(3px,0)}}
+@keyframes nudge{40%{transform:translateY(-3px)}}
+
+/* ---------- 03: mini keyboard ---------- */
+.kb{display:grid;gap:5px;user-select:none;touch-action:none}
+.kb .row{display:flex;gap:5px}
+.kb .row:nth-child(2){padding:0 5%}.kb .row:nth-child(3){padding:0 15%}
+.kb:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.kb span{flex:1 1 0;min-width:0;height:28px;display:grid;place-items:center;font:700 11px/1 var(--font);color:var(--ink-2);border:1px solid var(--rule);background:var(--paper);transition:background .6s,color .6s,transform .25s}
+.kb span.lit{background:var(--pink);color:var(--paper);border-color:var(--pink);transform:translateY(-2px);transition:background .05s,color .05s,transform .1s}
+.kb span.hit{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.egg-out .ok{color:var(--blue)}
+
+/* ---------- 04: a small garden ---------- */
+.garden{position:relative;height:150px;margin:0 2%}
+.garden .egg,.garden .flower{position:absolute}
+.garden .flower{bottom:13px;transform:translateX(-50%) scale(var(--s,1));transform-origin:50% 100%}
+.garden .sky{transform:translateX(-50%) scale(var(--s,1))}
+.garden .ground{position:absolute;left:-2%;bottom:0;width:104%;height:22px;pointer-events:none}
+.garden .dust{pointer-events:none}
+.garden .dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--over);opacity:.55;box-shadow:1px 1px 0 color-mix(in srgb,var(--pink) 70%,transparent)}
+.bud{width:16px;display:block;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.34,1.36,.64,1)}
+.garden:hover .bud{transform:rotate(-3deg)}
+.key-wrap{bottom:7px;transform:translateX(-50%) rotate(-14deg)}
+.key{width:46px;display:block;transition:transform .5s cubic-bezier(.34,1.36,.64,1)}
+.key .glint{opacity:.85;transition:opacity .3s}
+.key-wrap:hover .key{transform:translateY(-3px) rotate(-6deg)}
+.key-wrap:hover .glint{opacity:1}
+.key-wrap.turning .key{animation:key-turn .8s cubic-bezier(.34,1.36,.64,1)}
+.key-wrap.turning .spark{animation:spark .6s ease-out .25s}
+@keyframes key-turn{0%{transform:none}40%{transform:translateY(-8px) rotate(-30deg) scaleY(.4)}70%{transform:translateY(-6px) rotate(-30deg) scaleY(-1)}100%{transform:none}}
+.iris{width:44px;display:block;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.34,1.36,.64,1)}
+.egg:hover .iris{transform:rotate(-5deg)}
+.egg:nth-child(even):hover .iris{transform:rotate(5deg)}
+.iris .petal{transform-box:fill-box;transition:transform .6s cubic-bezier(.34,1.36,.64,1)}
+.iris .fall.l{transform-origin:100% 0}.iris .fall.r{transform-origin:0 0}.iris .std{transform-origin:50% 100%}
+.bloom .iris .fall.l{transform:rotate(-14deg) scale(1.08)}
+.bloom .iris .fall.r{transform:rotate(14deg) scale(1.08)}
+.bloom .iris .std{transform:scale(1.12)}
+.star{width:22px;display:block;transition:transform .5s cubic-bezier(.34,1.36,.64,1)}
+.egg:hover .star{transform:rotate(20deg) scale(1.18)}
+.twinkle .star{animation:twinkle .7s cubic-bezier(.16,1,.3,1)}
+@keyframes twinkle{0%{transform:scale(1)}30%{transform:scale(1.7) rotate(45deg)}60%{transform:scale(.85) rotate(60deg)}100%{transform:scale(1) rotate(90deg)}}
+.spark{position:absolute;inset:-14px;pointer-events:none;opacity:0}
+.twinkle .spark{animation:spark .6s ease-out}
+@keyframes spark{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.3)}}
+
+/* ---------- shorts: roster calendar ---------- */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal b{font:700 10px var(--font);letter-spacing:.1em;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal span{height:34px;border:1px solid var(--rule);background:var(--paper);position:relative}
+.cal span.shift::after{content:"";position:absolute;left:3px;right:3px;top:9px;height:10px;background:var(--blue);box-shadow:-2px -1px 0 color-mix(in srgb,var(--pink) 85%,transparent)}
+.cal span.new::after{animation:drop .45s cubic-bezier(.34,1.36,.64,1)}
+@keyframes drop{0%{transform:translateY(-16px);opacity:0}100%{transform:none;opacity:1}}
+
+@media (prefers-reduced-motion:reduce){
+  .egg,.egg *,.egg *::before,.egg *::after{animation:none!important;transition:none!important}
+}

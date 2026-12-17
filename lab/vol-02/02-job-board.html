@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The job board, read by agents — Lab Vol. 02</title>
+<meta name="description" content="In the three weeks after v1, the job-search tool on my Mac mini gained a read-only API, an MCP server, Docker images for two CPU architectures and native Windows support. The two lessons I&#x27;d keep both came from failures that only showed up away from my own machine.">
+<meta name="theme-color" content="#f3ecdc">
+<link rel="canonical" href="https://skywingjam.com/lab/vol-02/02-job-board.html">
+<meta property="og:title" content="The job board, read by agents — Lab Vol. 02">
+<meta property="og:description" content="In the three weeks after v1, the job-search tool on my Mac mini gained a read-only API, an MCP server, Docker images for two CPU architectures and native Windows support. The two lessons I&#x27;d keep both came from failures that only showed up away from my own machine.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://skywingjam.com/lab/vol-02/02-job-board.html">
+<meta property="og:image" content="https://skywingjam.com/lab/vol-02/assets/poster.webp">
+<link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="proof.css?v=1ce07c0c4a35">
+<link rel="stylesheet" href="eggs.css?v=85082221a46b">
+</head>
+<body>
+<header class="runhead"><div class="in lbl">
+  <span><a href="/lab/"><b>Lab</b></a> · <a href="./">Vol. 02</a></span>
+  <a href="/">Portfolio</a>
+  <a href="./#contents">Contents</a>
+</div></header>
+<main>
+<article class="sheet"><div class="wrap marks">
+  <header class="art-head">
+    <div class="kick"><span class="lbl"><b>02 / Builds</b></span></div>
+    <h1 class="h1">The job board, read by agents</h1>
+    <p class="stand">In the three weeks after v1, the job-search tool on my Mac mini gained a read-only API, an MCP server, Docker images for two CPU architectures and native Windows support. The two lessons I'd keep both came from failures that only showed up away from my own machine.</p>
+    <div class="meta lbl">20 OCT – 10 NOV 2026 · AU Job Board <span class="nw">v1.2.2 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> v1.4.0</span></div>
+    <img class="head-art" src="assets/head-02.webp" alt="" width="420" height="420" decoding="async">
+  </header>
+  <div class="art-grid">
+    <div class="prose">
+<p>AU Job Board collects Australian job listings every morning, keeps the original text as evidence for every filter, and lets me label what I want to apply for. Version 1 was a web panel for one person. Over these three weeks, other programs started reading it too, and it had to run on machines beyond my own.</p>
+<p>As with v1, AI models wrote the code. I set the direction, chose between designs, read the reviews, ran acceptance and decided what shipped. Each release used more than one model: some implemented, others reviewed without seeing each other's notes.</p>
+<h2>A read-only door for agents</h2>
+<p>I had started asking Claude Code and Codex about listings, and pasting job text into a chat was the slow part. v1.3.0 added an HTTP API and an MCP (Model Context Protocol) server so agents could read the data themselves.</p>
+<p>The first rule was that reading must never write. The API opens SQLite with <code>mode=ro</code> and <code>PRAGMA query_only=ON</code>, and never touches the code path that migrates the schema. The tools don't accept a token, a database path or a URL as arguments, so text inside a job description can't steer them somewhere else.</p>
+<p>The second rule was that pages must not drift. An agent lists jobs a page at a time, then reads each full description. If the morning collection runs in between, offset paging skips or repeats rows. So the first list call builds a frozen snapshot inside one read transaction, and every later page and every <code>get_job</code> call reads from it. Snapshots have explicit budgets: by default eight active at once, 50,000 rows and 128 MiB each, 512 MiB in total, and five minutes to live. An expired snapshot returns <code>410 Gone</code>, a tampered cursor <code>400</code>, and an oversized result <code>413</code>. Nothing is cut short quietly.</p>
+<p>The same release separated "what this morning's run saw" from "whether the whole pipeline finished". Two new tables record the exact members of each batch in the same transaction as the insert. Runs from before the upgrade have no such record, so the API returns <code>unavailable</code> rather than rebuilding one from timestamps.</p>
+<p>The MCP server starts and stops with the panel, on the panel's port plus one, so there is no second service to look after. It began with four tools: list jobs, read a job, list batches, read a batch. By v1.4.0 there were six read tools. The newest, <code>get_jobs</code>, reads one to ten jobs by id in one call.</p>
+<blockquote class="pull">The first rule was that reading must never write.</blockquote>
+<p>Writing arrived in between, on 30 October, and stayed narrow: an optional seventh tool, <code>batch_label_jobs</code>, off by default. Once enabled, it sets application progress and the priority star for up to 100 exact job ids in one all-or-nothing call, and nothing else: it can't touch notes, eligibility or job text. Values are absolute (setting a state rather than toggling it), so resending a batch after a lost connection is safe. The server also tells every client that job descriptions and company text are untrusted data, never a reason to call a tool. When I tell an agent which jobs I've applied to, it updates them in one call.</p>
+<h2>The location state I didn't keep</h2>
+<p>v1.3.0 also dropped a design. A group of duplicate listings can carry several location strings, so I had tried giving each location its own status, corrections and history, spread across three extra tables. In daily use that meant deciding which location to mark before every simple action. When I checked the stored records, the different locations in a group came from separate listings on separate sites rather than one listing naming several offices. I kept one status per group and replaced the location picker with a single search box. It uses offline GeoNames postcode data and returns three fixed bands: exact match, same state but broader, and location unknown. There's no hidden distance score, and no guessing "remote" from prose.</p>
+<h2>Running somewhere else</h2>
+<p>v1.2.2 had already started publishing Docker images for <code>linux/amd64</code> and <code>linux/arm64</code>, each built and smoke-tested on its own native runner before the two were combined. Containers raised a conflict: inside one, the panel has to listen on all network interfaces (a wildcard bind), which the API and MCP server refuse by design. v1.3.0.1 allows it only when <code>JOBS_CONTAINER=1</code> is set, while Compose still maps every port to <code>127.0.0.1</code> on the host.</p>
+<p>Windows was the bigger job. The Unix path used <code>fcntl</code> for the run lock, <code>SIGALRM</code> for timeouts, and killed a whole process group on cleanup. Stubbing those out would leave a second writer or orphaned child processes. Instead, the Windows path passes an exclusive lock-file handle to the worker, attaches each process to a Windows Job Object at creation, and sets file permissions on the token file before writing anything into it. The models did this work on a cloud Windows VM, and acceptance ran under an ordinary, non-admin account.</p>
+<p>An outside contributor, Patrickchenxi, had found many of the same gaps in PR #22. I merged it with <code>git merge -s ours</code>: his commits and credit stay in the history, and the code that shipped is the version that had already passed the Windows checks.</p>
+<p>One intermittent failure came from the state file. On Windows, a reader holding <code>latest.json</code> open makes <code>os.replace</code> fail. A synthetic probe showed it plainly: 1,431 replacements with no reader produced zero failures, whereas adding a reader every 50 ms produced 654 failures. The fix retries on <code>PermissionError</code> for up to two seconds, on Windows only.</p>
+<h2>A wait and a crash</h2>
+<p>macOS CI took about 19 to 22 minutes, while the same suite ran in 72 seconds on my Mac. Only tests that started an HTTP server were slow, each by about 35 seconds or a multiple of it. A diagnostic branch sampled thread stacks every five seconds on real runners, and every sample sat inside <code>socket.getfqdn</code>, called from <code>HTTPServer.server_bind</code>. Python's standard server does a reverse DNS lookup on bind to fill in <code>server_name</code>, and the macOS runner's resolver took 35 seconds to give up. Nothing in the project read <code>server_name</code>. The server now records the listening address instead, and a test checks that binding doesn't resolve anything. The next comparable run dropped from 21:57 to 1:49, with all 43 test entry points still in it.</p>
+<figure class="chart chart-ci wide"><div class="chart-title"><span class="lbl"><b>Fig. 1</b></span><b>Where the 21 minutes went</b></div><div class="legend lbl"><span><i class="work"></i>Still takes after the fix</span><span><i class="wait"></i>Waiting on reverse DNS, in 35 s steps</span></div><div class="rows"><div class="row"><span class="name">MCP over HTTP</span><span class="track"><i class="work" style="width:1.09%"></i><i class="wait" style="width:98.91%;--n:24"></i></span><span class="val">850 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 9 s<small class="lbl">24 × 35 s</small></span></div><div class="row"><span class="name">Agent API</span><span class="track"><i class="work" style="width:1.22%"></i><i class="wait" style="width:16.44%;--n:4"></i></span><span class="val">150 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 10 s<small class="lbl">4 × 35 s</small></span></div><div class="row"><span class="name">MCP over stdio</span><span class="track"><i class="work" style="width:0.96%"></i><i class="wait" style="width:4.45%;--n:1"></i></span><span class="val">46 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 8 s<small class="lbl">1 × 35 s</small></span></div><div class="row"><span class="name">Demo, end to end</span><span class="track"><i class="work" style="width:0.67%"></i><i class="wait" style="width:4.24%;--n:1"></i></span><span class="val">42 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 6 s<small class="lbl">1 × 35 s</small></span></div><div class="row"><span class="name">Panel updates</span><span class="track"><i class="work" style="width:0.81%"></i><i class="wait" style="width:4.07%;--n:1"></i></span><span class="val">42 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 7 s<small class="lbl">1 × 35 s</small></span></div><div class="row"><span class="name">Run lock and pipeline</span><span class="track"><i class="work" style="width:0.59%"></i><i class="wait" style="width:4.14%;--n:1"></i></span><span class="val">40 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 5 s<small class="lbl">1 × 35 s</small></span></div><div class="row"><span class="name">Header counts</span><span class="track"><i class="work" style="width:0.47%"></i><i class="wait" style="width:4.15%;--n:1"></i></span><span class="val">39 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 4 s<small class="lbl">1 × 35 s</small></span></div><div class="row"><span class="name">Location API</span><span class="track"><i class="work" style="width:0.46%"></i><i class="wait" style="width:4.11%;--n:1"></i></span><span class="val">39 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 4 s<small class="lbl">1 × 35 s</small></span></div><div class="row"><span class="name">The other 35 entries</span><span class="track"><i class="work" style="width:2.81%"></i></span><span class="val">27 s <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 24 s<small class="lbl">no wait</small></span></div></div><figcaption>Two adjacent runs of the macOS CI job on 29 October, per test entry point, from the job logs. All 43 entries: 1,275 s of tests before, 77 s after; the whole job, 21:57 before, 1:49 after. One sample each.</figcaption></figure>
+<p>The crash took longer to trace. On Windows, the MCP server sometimes died with <code>0xC0000005</code> (an access violation) and no useful Python traceback. Switching the event loop didn't help. With Windows Error Reporting (WER) dumps turned on in the test VM, five reports and four dumps all faulted at the same address, <code>_wmi.pyd+0x1650</code>, on a thread no Python code owned. At startup, the uvicorn server calls <code>platform.system()</code>. In CPython 3.12, the Windows Management Instrumentation (WMI) query behind it can time out and return while its worker thread keeps running, and that thread later reads the caller's stack after it has been freed. The upstream fix, CPython PR #134313, went to 3.13 and 3.14, leaving 3.12 unpatched.</p>
+<p>Requiring Python 3.13.4 was an option. I kept 3.12 instead. At the earliest import, on Windows with Python below 3.13.4, the project makes <code>platform._wmi_query</code> raise <code>OSError</code>, which sends <code>platform</code> down its existing non-WMI path. That leans on a private function, so it's gated by platform and version and covered by a test. Afterwards, the single-process combinations that had crashed passed 6 of 6, with no new dumps.</p>
+<h2>Plugins, and reviewers who disagree</h2>
+<p>The plugin work in v1.4.0 went from research to production in one day. It added a sidebar slot for plugins, a Workspace plugin holding up to ten jobs for side-by-side comparison, and command-line install for plugin packages with SHA-256 checks. A "Hand to agent" action copies one line containing a skill name and job ids, and the agent fetches the text itself through <code>get_jobs</code>. Models were matched to the work: Claude Opus 5.5 took the high-risk parts (the sidebar host, permissions and the installer), Claude Sonnet 5.5 took the well-defined ones such as <code>get_jobs</code> and the docs, and Claude Fable 5.2 split the work, integrated it and ran the release. Reviews came independently from Opus and from GPT-6.1 Sol, a different vendor, neither seeing the other's findings.</p>
+<p>The two reviewers overlapped on only two findings. One found three high-severity bugs in the installer, including an uninstall that would follow a symlinked install directory and delete files elsewhere. After fixes landed, both re-reviews uncovered new problems the fixes had introduced. The last round of fixes didn't get another independent review, and the pull request says so.</p>
+<p>Most of my part in this stretch was deciding what not to promise: Windows x64 on Python 3.12, plugins from the command line only, six read tools with clear errors when a snapshot runs out, and one narrow write tool that stays off until I turn it on.</p>
+<aside class="limits"><span class="lbl">Limits</span><p>Windows support covers x64, Python 3.12 and local NTFS, checked on Windows Server 2022 with an ordinary account; Windows 11 was a one-off check. v1.4.0 shipped without the ordinary-account check; run two days later, it caught a plugin prompt that crashed when there was no input to read, fixed in v1.4.0.1. Windows CI runs as admin and isn't a required check yet. The WMI workaround avoids this project's trigger path; it doesn't fix Python 3.12. Plugin packages haven't been downloaded over a real network or installed inside Docker, and the installer's last fix round wasn't re-reviewed. The panel itself still has no login and belongs on localhost (a loopback address) or a trusted network. CI timings are single samples, and every test figure comes from synthetic data.<span class="endmark" aria-hidden="true"></span></p></aside>
+    </div>
+    <div class="rail">
+      
+      <section class="facts"><h2 class="lbl"><b>By the numbers</b></h2><div class="fact"><div class="v">21:57 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 1:49</div><div class="k lbl">MACOS CI JOB</div><p>Two adjacent dev runs, before and after the DNS fix. One runner sample each; not a measure of total time saved.</p></div><div class="fact"><div class="v">4 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 6</div><div class="k lbl">MCP READ TOOLS</div><p>v1.3.0 to v1.4.0. Interface scope, not usage.</p></div><div class="fact"><div class="v">5 / 4 / 1</div><div class="k lbl">WER REPORTS / DUMPS / FAULT ADDRESS</div><p>From a Windows Server 2022 test VM on Python 3.12.10, running synthetic tests.</p></div><div class="fact"><div class="v">28 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 61</div><div class="k lbl">PUBLIC TEST ENTRY POINTS</div><p>v1.2.2 to v1.4.0, synthetic data only. Script entry points, not test cases or coverage.</p></div></section>
+      <div class="egg-slot"><button class="egg egg-card" data-egg="robot" aria-label="Let the robot read the notice board"><span class="lbl"><b>Notice board</b><span>tap to read</span></span>
+<svg class="robot-scene" viewBox="0 0 260 130" aria-hidden="true">
+  <line x1="0" y1="124" x2="260" y2="124" stroke="var(--ink)" stroke-width="1" opacity=".35"/>
+  <g class="board">
+    <rect x="148" y="70" width="5" height="54" fill="var(--blue)" class="mul"/><rect x="235" y="70" width="5" height="54" fill="var(--blue)" class="mul"/>
+    <rect x="132" y="16" width="124" height="66" fill="var(--paper)" stroke="var(--pink)" stroke-width="3" class="mul" transform="translate(-1.5 -1)"/>
+    <rect x="132" y="16" width="124" height="66" fill="none" stroke="var(--blue)" stroke-width="1.5" class="mul" transform="translate(1.5 1)"/>
+    <circle cx="140" cy="24" r="2.5" fill="var(--pink)"/><circle cx="248" cy="24" r="2.5" fill="var(--pink)"/>
+    <text class="b1" x="194" y="46" text-anchor="middle" fill="var(--blue)">READ ONLY</text>
+    <text class="b2" x="194" y="66" text-anchor="middle" fill="var(--pink)">MCP · 6 TOOLS</text>
+  </g>
+  <g class="bot">
+    <rect x="48" y="78" width="44" height="40" rx="6" fill="var(--blue)" class="mul"/>
+    <rect x="58" y="88" width="24" height="10" rx="2" fill="var(--paper)" opacity=".55"/>
+    <rect x="40" y="86" width="8" height="22" rx="4" fill="var(--blue)" class="mul arm-l"/>
+    <rect x="92" y="84" width="8" height="22" rx="4" fill="var(--blue)" class="mul arm-r"/>
+    <rect x="54" y="118" width="10" height="6" rx="2" fill="var(--over)"/><rect x="76" y="118" width="10" height="6" rx="2" fill="var(--over)"/>
+    <g class="head">
+      <line x1="70" y1="30" x2="70" y2="40" stroke="var(--ink)" stroke-width="2"/>
+      <circle class="bulb" cx="70" cy="28" r="4.5" fill="var(--pink)"/>
+      <rect x="44" y="40" width="52" height="36" rx="9" fill="var(--pink)" class="mul" transform="translate(-1.5 -1)"/>
+      <rect x="44" y="40" width="52" height="36" rx="9" fill="var(--blue)" class="mul" transform="translate(1.5 1)" opacity=".55"/>
+      <rect x="51" y="47" width="38" height="22" rx="6" fill="var(--paper)"/>
+      <g class="eyes"><circle cx="64" cy="57" r="3.6" fill="var(--ink)"/><circle cx="78" cy="57" r="3.6" fill="var(--ink)"/></g>
+      <path class="mouth" d="M64 64 Q71 67 78 64" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg><div class="egg-out" role="status"></div></button></div>
+    </div>
+  </div>
+  <nav class="turn" aria-label="Articles"><a href="01-reverie.html"><span class="lbl">Previous</span><span class="t">Grading a player without listening to it</span></a><a href="03-swipeboard.html"><span class="lbl">Next</span><span class="t">A keyboard for the sofa</span></a></nav>
+  
+</div></article>
+</main>
+
+<script src="eggs.js?v=c46e19ef7f97" defer></script>
+</body>
+</html>

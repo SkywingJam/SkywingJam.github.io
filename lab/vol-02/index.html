@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Built, then checked — Lab Vol. 02</title>
+<meta name="description" content="Lab Vol. 02: four things I built this spring, and how I know they work. An audio player, a job board read by AI agents, a swipe keyboard and a memory for an assistant.">
+<meta name="theme-color" content="#f3ecdc">
+<link rel="canonical" href="https://skywingjam.com/lab/vol-02/">
+<meta property="og:title" content="Built, then checked — Lab Vol. 02">
+<meta property="og:description" content="Lab Vol. 02: four things I built this spring, and how I know they work. An audio player, a job board read by AI agents, a swipe keyboard and a memory for an assistant.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skywingjam.com/lab/vol-02/">
+<meta property="og:image" content="https://skywingjam.com/lab/vol-02/assets/poster.webp">
+<link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="proof.css?v=1ce07c0c4a35">
+<link rel="stylesheet" href="eggs.css?v=85082221a46b">
+</head>
+<body>
+<header class="runhead"><div class="in lbl">
+  <span><a href="/lab/"><b>Lab</b></a> · <a href="./" aria-current="page">Vol. 02</a></span>
+  <a href="/">Portfolio</a>
+  <a href="./#contents">Contents</a>
+</div></header>
+<main>
+<section class="sheet cover"><div class="wrap marks">
+  <div class="mast"><span class="name">SkywingJam Lab</span><span class="lbl"><b>Vol. 02</b> · December 2026 · Melbourne</span></div>
+  <div class="hero" data-proof>
+    <div class="art">
+      <img class="mul moving" data-plate="pink" src="assets/hero-pink.webp" alt="" width="1200" height="420" decoding="async" fetchpriority="high">
+      <img class="mul moving" data-plate="blue" src="assets/hero-blue.webp" alt="" width="1200" height="420" decoding="async" fetchpriority="high">
+    </div>
+    <div class="title"><span class="plates"><h1 class="p pink mul moving" data-plate="pink">Built, then checked.</h1><span class="p blue mul moving" data-plate="blue" aria-hidden="true">Built, then checked.</span></span></div>
+  </div>
+  <div class="cover-meta">
+    <div><p class="stand">Four things I made this spring, and how I know they work.</p>
+      <div class="check" style="margin-top:18px"><span class="badge" data-proof-badge>Out of register</span></div></div>
+    <div class="cover-side">
+      <ol class="coverlines" aria-label="In this issue"><li><a href="01-reverie.html"><span class="n">01</span><span class="v">578</span><span class="lbl">Recorded runs</span></a></li><li><a href="02-job-board.html"><span class="n">02</span><span class="v">21:57 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 1:49</span><span class="lbl">macOS CI</span></a></li><li><a href="03-swipeboard.html"><span class="n">03</span><span class="v">86.9%</span><span class="lbl">First suggestion</span></a></li><li><a href="04-recall.html"><span class="n">04</span><span class="v">0.62 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 0.69</span><span class="lbl">Top-5 useful</span></a></li></ol>
+      <button class="egg egg-reg" data-egg="reg" aria-label="Knock the plates out of register"><svg class="reg" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="7" fill="none" stroke="currentColor"/><path d="M13 0v26M0 13h26" stroke="currentColor"/></svg></button>
+    </div>
+  </div>
+  
+</div></section>
+
+<section class="sheet"><div class="wrap marks">
+  <div class="letter">
+    <div><span class="lbl"><b>Editor's letter</b></span></div>
+    <div class="body"><p>Vol. 01 was about a small machine at home and the services running on it out of sight: mostly other people's software, configured carefully, with small layers of my own code on top.</p><p>This issue is about the next step: replacing some of those layers with things of my own. An audio player, because patching someone else's had stopped paying off. A job-search tool that gained an interface for AI agents. A swipe keyboard for the TV, because typing from the sofa was miserable. And a retrieval step for an assistant that had a memory and hardly used it.</p><p>One thing to know before reading: I didn't type most of this code. AI agents wrote it, and in the larger projects they work in roles I set up: one builds, another tests, a model from a different family reviews. My job was deciding what to build, choosing between options, setting the bar, and checking the results against evidence rather than the agents' own reports. Because of that, these articles focus on how I know each system works: a test tone the player can't fool, a replay that turned out to be cheating, a CI job that was really waiting on DNS.</p><p>The numbers are my own measurements, with their limits written next to them. Where something isn't proven yet, it says so.</p><p class="sign">Haochen, Melbourne</p></div>
+  </div>
+  
+</div></section>
+
+<section class="sheet" id="contents"><div class="wrap marks">
+  <div class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div style="display:flex;justify-content:space-between;align-items:end;margin-top:30px"><h2 class="h1">Contents</h2></div>
+  <ol class="contents"><li><a href="01-reverie.html"><span class="chip" style="background:var(--pink)"></span><span class="n">01</span>
+  <span><span class="t">Grading a player without listening to it</span><span class="d">Replacing a patched audio host with my own engine for iOS Safari, and a test rig that only trusts the speaker. Work in progress.</span></span>
+  <span class="v">578<small class="lbl">Recorded runs</small></span></a></li><li><a href="02-job-board.html"><span class="chip" style="background:var(--blue)"></span><span class="n">02</span>
+  <span><span class="t">The job board, read by agents</span><span class="d">From a review panel to a data source for AI agents, and what running it on Windows and in CI turned up.</span></span>
+  <span class="v">21:57 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 1:49<small class="lbl">macOS CI</small></span></a></li><li><a href="03-swipeboard.html"><span class="chip" style="background:var(--over)"></span><span class="n">03</span>
+  <span><span class="t">A keyboard for the sofa</span><span class="d">A swipe keyboard for typing on a TV from a trackpad, in English and Pinyin, measured on a public dataset.</span></span>
+  <span class="v">86.9%<small class="lbl">First suggestion</small></span></a></li><li><a href="04-recall.html"><span class="chip" style="background:color-mix(in srgb,var(--pink) 35%,transparent)"></span><span class="n">04</span>
+  <span><span class="t">Memory it doesn't have to ask for</span><span class="d">Retrieval for a home assistant, and the evaluation that nearly fooled me. Work in progress.</span></span>
+  <span class="v">0.62 <svg class="arrow" viewBox="0 0 16 16" aria-label="to"><path d="M2 8h11M9 4l4 4-4 4"/></svg> 0.69<small class="lbl">Top-5 useful</small></span></a></li><li><a href="shorts.html"><span class="chip" style="background:color-mix(in srgb,var(--blue) 30%,transparent)"></span><span class="n">05</span>
+  <span><span class="t">Shorts &amp; corrections</span><span class="d">A roster that syncs itself; one more pull request; what Vol. 01 said that's no longer true.</span></span>
+  <span class="v"></span></a></li></ol>
+  
+</div></section>
+</main>
+<script src="proof.js?v=dd604410115d" defer></script>
+<script src="eggs.js?v=c46e19ef7f97" defer></script>
+</body>
+</html>

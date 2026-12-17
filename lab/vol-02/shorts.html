@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shorts &amp; corrections — Lab Vol. 02</title>
+<meta name="description" content="A shift roster that syncs itself, one more pull request, and what Vol. 01 said that is no longer true.">
+<meta name="theme-color" content="#f3ecdc">
+<link rel="canonical" href="https://skywingjam.com/lab/vol-02/shorts.html">
+<meta property="og:title" content="Shorts &amp; corrections — Lab Vol. 02">
+<meta property="og:description" content="A shift roster that syncs itself, one more pull request, and what Vol. 01 said that is no longer true.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://skywingjam.com/lab/vol-02/shorts.html">
+<meta property="og:image" content="https://skywingjam.com/lab/vol-02/assets/poster.webp">
+<link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="proof.css?v=1ce07c0c4a35">
+<link rel="stylesheet" href="eggs.css?v=85082221a46b">
+</head>
+<body>
+<header class="runhead"><div class="in lbl">
+  <span><a href="/lab/"><b>Lab</b></a> · <a href="./">Vol. 02</a></span>
+  <a href="/">Portfolio</a>
+  <a href="./#contents">Contents</a>
+</div></header>
+<main>
+<section class="sheet"><div class="wrap marks">
+  <header class="art-head"><div class="kick"><span class="lbl"><b>05 / Shorts</b></span></div><h1 class="h1">Shorts &amp; corrections</h1></header>
+  <div class="shorts" style="margin-top:44px"><article class="short"><h2>My roster, straight into the calendar</h2><p>At work, shifts are published on a web roster that doesn't export anywhere. I first wrote a Chrome extension that turned the page into an <code>.ics</code> file to import. It worked, but every roster change meant opening a computer, downloading a file and importing it by hand.</p><p>Its replacement is an iPhone shortcut that runs from Safari's share sheet on the roster page. It adds new shifts, updates any that changed (time, store, role, meal break) and clears out duplicates, then shows a summary. Cancelled shifts are removed only for the weeks shown on the page, and the phone asks before deleting anything. If the counts don't add up, it stops without touching the calendar. The shortcut itself is generated and signed by a Python script, so its logic lives in version control rather than a drag-and-drop editor. A small landing page with a QR code gets it onto someone else's phone.</p><p class="note-limit">LIMITS: unofficial and personal; I don't track who uses it. Every screenshot uses a mock roster with made-up data.</p><p class="links"><a href="https://shifts.skywingjam.com">shifts.skywingjam.com</a> <a href="https://github.com/SkywingJam/MCD-AU-Shift-to-ics">Repository</a></p></article><article class="short"><h2>One more for the desktop pet</h2><p>Since Vol. 01, a fifth pull request to CrossPet was merged on 28 October: in the quota window, separate Antigravity quota pools keep their names, the missing 5-hour label is back, and each group takes one row. Five merged, one closed.</p><div class="egg-slot"><button class="egg egg-card" data-egg="cal" aria-label="Run the roster shortcut"><span class="lbl"><b>Roster · this week</b><span>tap to sync</span></span><div class="cal"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b><span></span><span class="shift"></span><span></span><span></span><span class="shift"></span><span></span><span></span></div><div class="egg-out" role="status"></div></button></div></article></div>
+  <section class="errata"><h2 class="h2">Corrections</h2><p><strong>Vol. 01, FIG. 002 and Trade-off II</strong> said the audio library host would stay on 0.26.3 and that upgrading wasn't worth it yet. On 23 November it was replaced by the player in article 01, retiring the injected extension layer described in FIG. 002. The old service is stopped, and kept as a rollback.</p><p><strong>Vol. 01, Services</strong> lists NeoKikoeru as a native launchd service. That slot now runs the replacement described in article 01.</p></section>
+  <nav class="turn" aria-label="Articles"><a href="04-recall.html"><span class="lbl">Previous</span><span class="t">Memory it doesn't have to ask for</span></a><a href="./"><span class="lbl">Back to</span><span class="t">Cover</span></a></nav>
+  
+</div></section>
+</main>
+
+<script src="eggs.js?v=c46e19ef7f97" defer></script>
+</body>
+</html>

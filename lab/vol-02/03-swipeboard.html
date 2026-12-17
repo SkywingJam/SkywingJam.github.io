@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A keyboard for the sofa — Lab Vol. 02</title>
+<meta name="description" content="My Mac drives the TV, and the only thing within reach is a trackpad. SwipeBoard lets me type by swiping across a large on-screen keyboard, in English and in Chinese.">
+<meta name="theme-color" content="#f3ecdc">
+<link rel="canonical" href="https://skywingjam.com/lab/vol-02/03-swipeboard.html">
+<meta property="og:title" content="A keyboard for the sofa — Lab Vol. 02">
+<meta property="og:description" content="My Mac drives the TV, and the only thing within reach is a trackpad. SwipeBoard lets me type by swiping across a large on-screen keyboard, in English and in Chinese.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://skywingjam.com/lab/vol-02/03-swipeboard.html">
+<meta property="og:image" content="https://skywingjam.com/lab/vol-02/assets/poster.webp">
+<link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="proof.css?v=1ce07c0c4a35">
+<link rel="stylesheet" href="eggs.css?v=85082221a46b">
+</head>
+<body>
+<header class="runhead"><div class="in lbl">
+  <span><a href="/lab/"><b>Lab</b></a> · <a href="./">Vol. 02</a></span>
+  <a href="/">Portfolio</a>
+  <a href="./#contents">Contents</a>
+</div></header>
+<main>
+<article class="sheet"><div class="wrap marks">
+  <header class="art-head">
+    <div class="kick"><span class="lbl"><b>03 / Builds</b></span></div>
+    <h1 class="h1">A keyboard for the sofa</h1>
+    <p class="stand">My Mac drives the TV, and the only thing within reach is a trackpad. SwipeBoard lets me type by swiping across a large on-screen keyboard, in English and in Chinese.</p>
+    <div class="meta lbl">27 NOV – 13 DEC 2026 · macOS · pre-release v0.2.7</div>
+    <img class="head-art" src="assets/head-03.webp" alt="" width="420" height="220" decoding="async">
+  </header>
+  <div class="art-grid">
+    <div class="prose">
+<h2>The problem</h2>
+<p>My Mac is plugged into the TV. From the sofa I have a Magic Trackpad or a mouse, and what I type is short: a search term, a film title, a login name, often in Chinese. macOS has an accessibility keyboard, yet tapping one letter at a time from across the room is slow. I wanted something much faster than single-letter tapping, without trying to match a physical keyboard.</p>
+<p>SwipeBoard floats on screen as a large keyboard. I press and drag across the letters of a word in one stroke, and it types the word into the app in front without taking focus. It runs as a non-activating panel and sends real key presses through macOS's Accessibility permission, so the cursor stays where it was.</p>
+<p>The first version was built over three days, 27 to 29 November 2026, and five more pre-releases followed over the next two weeks. I set the direction, chose between designs and checked the results. AI agents wrote the code from my tasks: for the first version, Claude and GPT models took separate pieces, each in its own git worktree, and a GPT model reviewed each batch before it went into a release.</p>
+<h2>From stroke to word</h2>
+<p>The first version matched each stroke's overall shape against every word's ideal path (the SHARK2 approach). That could only produce one word per stroke, so phrases like <code>what is</code> were out of reach.</p>
+<p>The current decoder walks along the stroke instead. It resamples the path at about four points per key width, then aligns keys along it in order: the first key at the start, the last at the end, the rest moving forward. Each candidate key sequence is scored on three costs: how far each key sits from its point on the path, how far the path strays from the straight line between keys, and how far it doubles back. A beam search runs this over a prefix tree of a 50,000-word English list. When it reaches the end of a word it can restart from the root, so one stroke can carry several words. Since December, the top 30 candidates are re-ranked by how well the stroke's sharp turns line up with each word's letters in order, and the first and last keys carry their own weights.</p>
+<p>Then frequency and context weigh in. In English, a word's cost reflects how likely it is to follow the previous word (its negative log probability). The word pairs come from Wikipedia and Tatoeba sentences, which I counted myself so the data could ship in a public repo. Tatoeba uses Tom and Mary as its stock names, making "and mary" the third most common pair. Both names were removed.</p>
+<p>Real strokes changed the parameters. On a trackpad I overshoot corners, and the original penalty for doubling back was so high that the overshoot turned into extra letters: <code>music</code> came out as <code>must pc</code>. Tuning on real and synthetic strokes together brought that penalty from 32 down to 2.</p>
+<p>Chinese takes a different path. SwipeBoard only recognises Pinyin, then sends those letters as real key codes to macOS's own Pinyin input, which turns them into characters using its own sentence conversion and user dictionary. The system's candidate window sits inside the front app as a list of accessibility buttons. SwipeBoard reads those buttons and displays the candidates in large type on the keyboard, numbered 1 to 0. Pressing a number triggers the system's button. I chose this over keeping my own character dictionary because macOS already does that job.</p>
+<h2>Numbers I can defend</h2>
+<p>Accuracy comes from fixed datasets. The main one is the public FUTO swipe dataset, MIT licensed, recorded by finger on phones. I converted 1,000 strokes from its dev split for tuning and 3,000 from its test split for scoring, and they stay apart. The December round tuned on a separate 10,000 dev strokes, and the test set was scored only once the changes were settled. Its rules were written before the first try: an idea stayed only if it got at least 20 more of those strokes right without losing ground elsewhere, and the round would stop after four failures in a row. Four ideas passed, then four in a row didn't, and it stopped. My own recorded strokes go to train or test by a hash of the file name and stroke number, so the split doesn't shift when new recordings arrive. Before computing accuracy, the release gate checks each dataset's stroke count and SHA-256 digest.</p>
+<blockquote class="pull">A quietly edited file fails the run instead of moving the number.</blockquote>
+<p>On the FUTO test set, given the labelled previous word as context, the first suggestion is right for 2,608 of 3,000 strokes (86.9%), up from 84.8% before the December round. FUTO's sentences come from Wikipedia, and so does half the pair data, so that figure may be optimistic. My own test set is small, 37 English and 20 Chinese strokes, and the parameters before 28 November were tuned on all 105 of my strokes, so it isn't fully unseen.</p>
+<p>The number I care about most is my own speed. In typing tests on the trackpad, Chinese went from 8.8 characters a minute with 56 backspaces in the first round to 32–42 a minute in later rounds. That is one person over two days.</p>
+<h2>Smooth at 100 Hz</h2>
+<p>The release gate, <code>scripts/perf-check.py</code>, runs before every release. Its last recorded run, on 13 December, passed 424 logic checks and stayed inside all 31 metric thresholds. Timing thresholds sit about 1.5–2× above a baseline, and FUTO accuracy may drop by at most half a percentage point. Changing a threshold requires a reason in the commit.</p>
+<p>The gate also times the main thread offscreen. Every interaction has to fit in 8.3 ms, one frame at 120 Hz. Recognition runs on its own background queue, so it never blocks a frame. From release to text, recognition included, the median is 7.4 ms for English and 9.2 ms for Chinese, about half what it was at the first release.</p>
+<p>On a real screen, a probe drives the keyboard with real mouse events: three rounds of swiping, tapping, Shift and switching language. On 29 November, on an external 100 Hz display, it dropped 3 frames in normal mode and 7 in big-screen mode. Most of those remaining drops come from switching the system input source, which has to run on the main thread.</p>
+<p>The swipe trail is the one detail I chose by eye. Six versions ran side by side in a mockup page, two of them copied frame by frame from a screen recording of iOS. I picked the one with a round head about 0.38 of a key wide and a tail showing only the last 0.28 seconds of movement.</p>
+<h2>What broke</h2>
+<p>On the 120 Hz built-in screen, the probe found a 120–140 ms stall on the first space of every round. The optional daily recording was loading two word lists on the main thread the first time it saved. Loading them in the background when recording is switched on removed the stall.</p>
+<p>The offscreen bench had a leak of its own. Because it runs without a macOS run loop, temporary autoreleased bitmaps were never freed. The process grew past 6 GB and full redraws slowed to 6–9 ms, past the 8.3 ms budget at the worst. Wrapping each step in an autorelease pool brought the peak down to about 0.4 GB. The slowdown was in the measurement, not the app.</p>
+<p>One release is gone. v0.1.0 was deleted when I rewrote the git history to remove a README screenshot that showed a desktop overlay. Public releases now start at v0.2.0.</p>
+<aside class="limits"><span class="lbl">Limits</span><p>SwipeBoard is less than a month old. There are eight pre-releases for Apple silicon, none notarised, and as far as I know nobody else uses it; the repo has no stars. The large accuracy figure comes from phone swipes, not trackpads, and the December tuning used phone strokes too. My own test set has 57 strokes, and Chinese has no large public set at all. Typing speed is mine alone. Some Pinyin words with nearly identical paths are still confused, and how dragging and flicking the keyboard away feels has only been judged by me.<span class="endmark" aria-hidden="true"></span></p></aside>
+    </div>
+    <div class="rail">
+      
+      <section class="facts"><h2 class="lbl"><b>By the numbers</b></h2><div class="fact"><div class="v">86.9%</div><div class="k lbl">FUTO FIRST SUGGESTION CORRECT</div><p>2,608 of 3,000 phone finger-swipe test strokes, with the labelled previous word; may be optimistic because of Wikipedia overlap.</p></div><div class="fact"><div class="v">7.4 / 9.2 ms</div><div class="k lbl">MEDIAN RELEASE TO TEXT (EN / ZH)</div><p>Offscreen bench on my Mac, recognition included, 13 Dec 2026; the CPU stays warm there, so real use is likely slower.</p></div><div class="fact"><div class="v">0.09–0.21%</div><div class="k lbl">FRAMES DROPPED ON REAL SCREEN</div><p>External 100 Hz display, three scripted rounds, 29 Nov 2026; normal and big-screen mode.</p></div><div class="fact"><div class="v">424 / 31</div><div class="k lbl">LOGIC CHECKS / METRICS IN BOUNDS</div><p>Last gate run, 13 Dec 2026 at commit c145da3; checks the project wrote for itself.</p></div></section>
+      <div class="egg-slot"><div class="egg egg-card" data-egg="kb" role="group" aria-label="Swipe across the keys"><span class="lbl"><b>Swipe here</b></span><div class="kb" tabindex="0" aria-label="Swipe across the keys, or type S, O, F, A"><div class="row"><span>Q</span><span>W</span><span>E</span><span>R</span><span>T</span><span>Y</span><span>U</span><span>I</span><span>O</span><span>P</span></div><div class="row"><span>A</span><span>S</span><span>D</span><span>F</span><span>G</span><span>H</span><span>J</span><span>K</span><span>L</span></div><div class="row"><span>Z</span><span>X</span><span>C</span><span>V</span><span>B</span><span>N</span><span>M</span></div></div><div class="egg-out" aria-live="polite"></div></div></div>
+    </div>
+  </div>
+  <nav class="turn" aria-label="Articles"><a href="02-job-board.html"><span class="lbl">Previous</span><span class="t">The job board, read by agents</span></a><a href="04-recall.html"><span class="lbl">Next</span><span class="t">Memory it doesn't have to ask for</span></a></nav>
+  
+</div></article>
+</main>
+
+<script src="eggs.js?v=c46e19ef7f97" defer></script>
+</body>
+</html>
