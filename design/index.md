@@ -128,6 +128,10 @@ Projects are numbered in one continuous sequence, in page order, as a two-digit 
 - When a project is added, renumber everything after it. The number is decorative (`aria-hidden`); the order of the page is the meaning.
 - The type badge says the kind of project and the year (`Featured project / 2025`, `Geospatial / 2025`). Featured cards use the fixed prefix `Featured project`.
 
+### Supporting grid
+
+The supporting grid fills every row on its own, so adding or removing a card needs no layout change. It runs on six tracks: three cards a row on wide screens, two on medium, one on phones. When the count does not divide evenly, the last cards widen to close the row (four become 2+2, five become 3+2 on wide screens; an odd count ends with a row of three on medium). The rules are the `.supporting-projects` block in `index.html`.
+
 ### Motion
 
 Several featured projects may each have a looping diagram, so loops follow these rules.

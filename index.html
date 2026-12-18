@@ -147,7 +147,10 @@ section { padding:85px 0; }
 .action-btn { display:inline-flex; align-items:center; gap:10px; border:1px solid var(--line); padding:11px 17px; font-size:.74rem; text-decoration:none; }
 .action-btn:hover { color:var(--accent-color); border-color:var(--accent-color); }
 .projects-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:24px; gap:24px; }
-@media (min-width:1101px) { .supporting-projects { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+/* Supporting grid: six tracks so every row fills. Wide: three a row (span 2); a remainder of 1 turns the last four into 2+2, a remainder of 2 the last two. Medium: two a row (span 3); an odd count turns the last three into one row of three. */
+@media (min-width:761px) { .supporting-projects { grid-template-columns:repeat(6,minmax(0,1fr)); } .supporting-projects > .project-card:only-child { grid-column:1 / -1; } }
+@media (min-width:761px) and (max-width:1100px) { .supporting-projects > .project-card { grid-column:span 3; } .supporting-projects:has(> .project-card:last-child:nth-child(odd)) > .project-card:nth-last-child(-n+3):not(:only-child) { grid-column:span 2; } }
+@media (min-width:1101px) { .supporting-projects > .project-card { grid-column:span 2; } .supporting-projects:has(> .project-card:last-child:nth-child(3n+1)) > .project-card:nth-last-child(-n+4):not(:only-child),.supporting-projects:has(> .project-card:last-child:nth-child(3n+2)) > .project-card:nth-last-child(-n+2) { grid-column:span 3; } }
 .project-card { background:var(--surface); padding:34px; border:1px solid var(--line); border-radius:6px; display:flex; flex-direction:column; }
 .project-topline { display:flex; justify-content:space-between; font-family:monospace; font-size:.7rem; color:var(--text-secondary); margin-bottom:26px; }
 .project-type-badge { font-size:.61rem; }
